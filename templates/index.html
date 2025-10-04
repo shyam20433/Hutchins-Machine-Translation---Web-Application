@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hutchins MT - Demo</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background: #f6f7fb; }
+    .container { max-width: 960px; margin: 32px auto; padding: 0 16px; }
+    .card { background: #fff; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); padding: 20px; margin-bottom: 20px; }
+    h1 { font-size: 24px; margin: 0 0 12px; }
+    .subtitle { color: #666; margin-bottom: 16px; }
+    form { display: flex; gap: 8px; }
+    input[type="text"] { flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid #d9dbe0; font-size: 16px; }
+    select { padding: 12px 14px; border-radius: 10px; border: 1px solid #d9dbe0; font-size: 16px; background: #fff; cursor: pointer; }
+    button { padding: 12px 16px; border: none; background: #2563eb; color: #fff; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .grid { display: grid; grid-template-columns: repeat(1, 1fr); gap: 16px; }
+    @media (min-width: 900px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+    .stage h3 { margin: 0 0 10px; font-size: 16px; color: #111827; }
+    .stage small { color: #6b7280; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #f0f2f5; font-size: 14px; }
+    th { color: #6b7280; font-weight: 600; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+    .error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 10px; }
+    .final { font-size: 18px; font-weight: 700; }
+    .muted { color: #6b7280; }
+    .footer { text-align: center; color: #9ca3af; font-size: 13px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Hutchins Machine Translation</h1>
+      <div class="subtitle">Rule-based, 3-stage pipeline: Analysis → Transfer → Generation</div>
+      <form method="POST">
+        <input type="text" name="text" placeholder="Enter English text (e.g., 'the big house')" value="{{ text|default('') }}" />
+        <select name="target_lang">
+          {% for code, name in supported_languages.items() %}
+            <option value="{{ code }}" {% if code == target_lang %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Translate</button>
+      </form>
+      {% if error %}
+        <div class="error" style="margin-top:12px;">{{ error }}</div>
+      {% endif %}
+    </div>
+
+    {% if result %}
+    <div class="grid">
+      <div class="card stage">
+        <h3>Stage 1: Analysis <small class="muted">(spaCy)</small></h3>
+        <table>
+          <thead>
+            <tr><th>Token</th><th>POS</th><th>Dependency</th></tr>
+          </thead>
+          <tbody>
+            {% for token, pos, dep in result.analysis %}
+            <tr>
+              <td>{{ token }}</td>
+              <td><span class="badge">{{ pos }}</span></td>
+              <td class="muted">{{ dep }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card stage">
+        <h3>Stage 2: Transfer <small class="muted">(apply grammar rules)</small></h3>
+        <table>
+          <thead>
+            <tr><th>Token</th><th>POS</th><th>Dependency</th></tr>
+          </thead>
+          <tbody>
+            {% for token, pos, dep in result.transferred %}
+            <tr>
+              <td>{{ token }}</td>
+              <td><span class="badge">{{ pos }}</span></td>
+              <td class="muted">{{ dep }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card stage">
+        <h3>Stage 3: Generation <small class="muted">(lexical + surface)</small></h3>
+        <table>
+          <thead>
+            <tr><th>Source</th><th>POS</th><th>→</th><th>Spanish</th></tr>
+          </thead>
+          <tbody>
+            {% for row in result.generation_rows %}
+            <tr>
+              <td>{{ row.source }}</td>
+              <td><span class="badge">{{ row.pos }}</span></td>
+              <td class="muted">→</td>
+              <td><strong>{{ row.translated }}</strong></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="final">Final translation ({{ result.target_lang }}): {{ result.final }}</div>
+    </div>
+    {% endif %}
+
+    <div class="footer">Source: English → Target: {% if result %}{{ result.target_lang }}{% else %}Multiple languages{% endif %} • Educational demo</div>
+  </div>
+</body>
+</html>
